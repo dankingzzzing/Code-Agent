@@ -1,5 +1,9 @@
 # Code Agent · 代码审查
 
+**[观看连续实操录屏 · 90 秒](Demo.mp4)**　·　[字幕精华版](docs/assets/demo.mp4)
+
+选择缺陷示例、输入审查要求、查看实时进度、筛选风险、核对测试日志并下载报告。 橙色圆点标示鼠标操作。连续录屏保留真实模型等待时间，隐藏本机路径，无音轨。解压后可直接播放根目录的 Demo.mp4。
+
 [![CI](https://github.com/dankingzzzing/Code-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/dankingzzzing/Code-Agent/actions/workflows/ci.yml)　Python 3.10+　·　仅标准库　·　Web / CLI
 
 从一个文件或目录开始，定位值得优先复核的代码。报告保留源码位置、修复建议与测试结果，可直接下载为 Markdown。
@@ -8,7 +12,7 @@
 
 ![审查范围和三种审查重点](docs/assets/web-home.png)
 
-## 真实模型演示
+## 字幕精华版与对应报告
 
 [观看 42 秒演示](docs/assets/demo.mp4) · [查看同次审查报告](docs/live-review.md) · [复现步骤](docs/DEMO.md)
 
