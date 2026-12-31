@@ -89,6 +89,21 @@ def table_cell(value) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
+def build_triage(static, findings, tests):
+    """Keep rule candidates distinct from model evidence, even on the same line."""
+    items = []
+    for origin, rows in (("语义证据", findings), ("规则候选", static)):
+        for row in rows:
+            items.append({key: row[key] for key in ("path", "line", "severity", "title")} |
+                         {"origin": origin, "action": row.get("fix") or row.get("suggestion", "")})
+    levels = ("high", "medium", "low")
+    items.sort(key=lambda x: (levels.index(x["severity"]), x["path"], x["line"]))
+    counts = {level: sum(x["severity"] == level for x in items) for level in levels}
+    status = "not_run" if not tests else ("passed" if tests["passed"] and tests.get("tests_run") else "failed")
+    return {"counts": counts, "items": items, "test_status": status,
+            "tests_run": tests.get("tests_run") if tests else None}
+
+
 class ProjectReviewer:
     def __init__(self, agent):
         self.agent = agent
@@ -277,7 +292,19 @@ class ProjectReviewer:
                     "下方逐文件列出函数职责、候选问题的真实源码片段与修复方向。规则未发现问题不代表程序正确。")
         else:
             body = "目标目录没有可读取的受支持代码文件。\n\n"
-        lines = ["# 项目代码审查报告", "", "## 审查覆盖", "",
+        triage = coverage["triage"] = build_triage(static, findings, tests)
+        lines = ["# 项目代码审查报告", "", "## 优先复核", ""]
+        counts = triage["counts"]
+        lines.append(f"高 {counts['high']} · 中 {counts['medium']} · 低 {counts['low']} · 测试 {triage['test_status']}")
+        if triage["items"]:
+            lines.extend(["", "按严重程度列出前五条证据。同一问题可能有多条证据，规则候选需人工确认。", "",
+                          "| 级别 | 来源 | 位置 | 问题 | 修复建议 |", "| --- | --- | --- | --- | --- |"])
+            for row in triage["items"][:5]:
+                lines.append(f"| {row['severity']} | {row['origin']} | {table_cell(row['path'])}:{row['line']} "
+                             f"| {table_cell(row['title'])} | {table_cell(row['action'])} |")
+        else:
+            lines.extend(["", "当前检查范围内没有可列出的发现，请核对覆盖限制与测试状态。"])
+        lines += ["", "## 审查覆盖", "",
                  f"发现 **{len(candidates)}** 个代码文件；完整读取 **{len(records)}** 个；LLM 逐文件审查 **{len(model_reviews)}** 个；跳过 **{len(skipped)}** 个。", "",
                  "| 文件 | 行数 | 检查状态 | 静态候选 / 语义发现 |", "| --- | ---: | --- | ---: |"]
         for record in records:
@@ -313,7 +340,7 @@ class ProjectReviewer:
                 lines.append(f"| `{table_cell(finding['path'])}:{finding['line']}` | {finding['severity']} | {table_cell(finding['title'])} | {table_cell(finding['suggestion'])} |")
         lines.extend(["", "## 实际测试状态", ""])
         if tests:
-            lines.extend([f"状态：{'通过' if tests['passed'] else '失败或未完成'}；执行数量：{tests.get('tests_run')}；停止原因：`{tests['stop_reason']}`。", "", "```text", tests["output"].strip(), "```", ""])
+            lines.extend([f"状态：{'通过' if triage['test_status'] == 'passed' else '失败或未完成'}；执行数量：{tests.get('tests_run')}；停止原因：`{tests['stop_reason']}`。", "", "```text", tests["output"].strip(), "```", ""])
         else:
             lines.extend(["未运行测试：未授权执行、用户未要求，或目录中没有 unittest 测试文件。", ""])
         if skipped:

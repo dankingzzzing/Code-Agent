@@ -9,7 +9,7 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header><a class="brand" href="/">&lt;/&gt; CODE AGENT</a><div class="header-actions"><button id="model-settings" type="button" class="quiet">模型设置</button><span>Homework 01</span></div></header>
+  <header><a class="brand" href="/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5 2 12l6 7m8-14 6 7-6 7M14 3l-4 18"/></svg>Code Agent</a><nav><button id="model-settings" type="button" class="secondary">模型设置</button></nav></header>
   <dialog id="model-dialog" aria-labelledby="model-heading">
     <form id="model-form" autocomplete="off">
       <div class="section-head"><h2 id="model-heading">连接你的模型</h2><button id="close-settings" type="button" class="quiet" hidden>关闭</button></div>
@@ -31,12 +31,19 @@
     </form>
   </dialog>
   <main>
-    <section class="intro"><p class="eyebrow">代码审查助手</p><h1>让每一条建议<br>都有代码证据。</h1>
-      <p class="lead">读懂代码，定位风险，验证测试。<br>从工具调用到审查结果，过程清晰可见。</p>
+    <section class="intro">
+      <h1>代码审查</h1>
       <div class="mode"><span class="dot"></span><span id="mode">连接本机服务…</span></div>
+      <h2>选择审查重点</h2>
+      <div class="presets">
+<button type="button" data-prompt="审查代码，指出潜在问题，并验证测试。" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h18v18H3zM7 8l1 1 2-2m3 1h4M7 15l1 1 2-2m3 1h4"/></svg><span><b>综合检查</b><small>定位缺陷并核对测试结果</small></span></button>
+<button type="button" data-prompt="重点检查空值、类型转换、边界输入及异常处理，给出触发条件与修复建议。不要运行测试。" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 21h20zM12 10v4m0 3v.1"/></svg><span><b>边界条件</b><small>关注空值、类型和异常路径</small></span></button>
+<button type="button" data-prompt="对照实现和测试检查遗漏的场景，验证测试，并给出具体的回归用例。" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 6a9 9 0 1 1-2 8M5 2v5h5m-2 5 3 3 5-6"/></svg><span><b>回归验证</b><small>对照测试与实现，找出遗漏</small></span></button>
+</div>
+      <p class="note">选择后会替换审查问题，可继续编辑。离线模式仅支持内置规则。</p>
     </section>
     <section class="workspace" aria-label="审查工作区">
-      <div class="section-head"><h2>开始一次审查</h2><button type="button" id="reset" class="quiet">新建会话</button></div>
+      <div class="section-head"><h2>审查范围</h2><button type="button" id="reset" class="quiet">新建会话</button></div>
       <form id="review-form">
         <label for="target">本地文件或目录</label>
         <input id="target" name="target" value="examples/buggy" required maxlength="1000" spellcheck="false">
@@ -54,10 +61,14 @@
       <p id="metrics" class="metrics"></p>
       <div id="live-status" class="live-status" hidden><span id="live-stage">准备审查…</span><span id="live-elapsed">0 秒</span><progress id="review-progress" max="1" value="0"></progress></div>
       <p id="coverage-summary" class="metrics" hidden></p>
+      <section id="triage" hidden aria-label="目录发现">
+        <div class="filters"><div id="levels"></div><input id="find" type="search" aria-label="搜索发现" placeholder="搜索文件、问题或建议"></div>
+        <p id="match" role="status"></p><div id="hits"></div>
+      </section>
       <div class="result-grid"><article id="report" aria-label="审查报告"></article>
         <aside><h3>实时执行进度</h3><p class="trace-note">检查计划、工具调用和证据核验，执行时即时更新</p><ol id="trace"></ol></aside></div>
     </section>
   </main>
-  <footer><span>2412190104 · 唐佳杰</span><span>Python · Native API · Tool Calling</span></footer>
+  <footer><span>Code Agent</span><span>Python · Native API · Tool Calling</span></footer>
 </body>
 </html>
