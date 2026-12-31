@@ -59,6 +59,9 @@
     <section id="results" class="results" hidden>
       <div class="section-head"><h2>审查结果</h2><button type="button" id="download" class="quiet">下载报告 ↓</button></div>
       <p id="metrics" class="metrics"></p>
+      <div class="run-strip" aria-label="审查阶段" id="phases">
+        <span>扫描</span><span>读取</span><span>审查</span><span>报告</span>
+      </div>
       <div id="live-status" class="live-status" hidden><span id="live-stage">准备审查…</span><span id="live-elapsed">0 秒</span><progress id="review-progress" max="1" value="0"></progress></div>
       <p id="coverage-summary" class="metrics" hidden></p>
       <section id="triage" hidden aria-label="目录发现">

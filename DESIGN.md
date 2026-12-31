@@ -1,6 +1,6 @@
 # Code Agent 设计文档
 
-作者：2412190104 唐佳杰 · Homework 1
+Code Agent · Homework 1
 
 ## 目标与范围
 

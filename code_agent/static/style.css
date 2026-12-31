@@ -226,3 +226,29 @@ aside,#triage {padding:20px}
   .intro .note {margin:8px 0}
   #levels button {padding-inline:8px}
 }
+
+.run-strip {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0 14px}
+.run-strip span {padding:9px;text-align:center;border-radius:12px;background:var(--line);color:var(--muted);font-size:14px}
+.run-strip .past {background:var(--tint);color:var(--green)}
+.run-strip .past::before {content:"✓ ";font-weight:700}
+.run-strip [aria-current] {background:var(--solid);color:white;font-weight:600}
+#live-status {background:var(--surface);border-radius:14px}
+#live-elapsed {font-variant-numeric:tabular-nums}
+#trace li {border-left:2px solid var(--line);padding:0 0 18px 12px}
+#trace li:last-child {border-color:var(--green)}
+#trace li.failed {border-color:var(--red)}
+#trace span {display:block;margin-top:3px}
+@media(max-width:400px){.run-strip span {font-size:12px;padding:8px 0}}
+body {text-rendering:optimizeLegibility}
+#results {scroll-margin-top:18px}
+#report h1 {font-size:24px}
+#report h2 {letter-spacing:0}
+#report :is(td,th) {padding:11px 13px}
+#report th {font-weight:600}
+#report tr:nth-child(even) td {background:var(--field)}
+#report pre {background:var(--field)}
+#report, .execution, .workspace, .panel {box-shadow:0 2px 8px #17223806}
+@media (prefers-contrast:more) {
+  :root {--muted:var(--ink);--line:var(--edge)}
+  button:disabled {opacity:.75}
+}

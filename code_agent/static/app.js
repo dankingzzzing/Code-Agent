@@ -7,7 +7,22 @@ const labels = {scan:"扫描目录",input:"接收请求",model:"规划 / 汇总"
 function renderReport(text) { renderMarkdown(element("report"), text); }
 
 let reportDraft = "", paintTimer = null;
+function reviewStage(index) {
+  Array.from(element("phases").children).forEach((item, n) => {
+    item.classList.toggle("past", n < index);
+    if (index === n) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
+}
 function appendEvent(event) {
+  if (event.kind === "output") reviewStage(3);
+  else if (event.kind === "model") reviewStage(event.progress >= .8 ? 3 : 2);
+  else if (event.kind === "tool_call") reviewStage(event.tool === "read_file" ? 1 : 2);
+  else if (event.kind === "scan") reviewStage(0);
+  if (event.kind === "observation" && !event.tool && event.ok == null && /模型.*(响应|返回)/.test(event.summary)) {
+    element("live-stage").textContent = event.summary;
+    return;
+  }
   const item=document.createElement("li");
   if(event.ok===false)item.classList.add("failed");
   const title=document.createElement("strong");
@@ -170,7 +185,7 @@ element("review-form").addEventListener("submit", async event => {
     element("triage").hidden=true;element("results").hidden=false;element("live-status").hidden=false;element("coverage-summary").hidden=true;
     element("trace").replaceChildren();element("report").textContent="正在扫描并读取源码…";
     element("metrics").textContent="审查进行中，执行进度和报告将实时显示。";
-    element("review-progress").value=0;reportDraft="";latestAnswer="";
+    reviewStage(0);element("review-progress").value=0;reportDraft="";latestAnswer="";
     element("download").disabled=true;element("live-elapsed").textContent="0 秒";
     clock=setInterval(()=>{element("live-elapsed").textContent=Math.floor((Date.now()-started)/1000)+" 秒";},1000);
     element("results").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",block:"start"});
@@ -182,7 +197,7 @@ element("review-form").addEventListener("submit", async event => {
     showTriage(result.coverage?.triage);
     element("metrics").textContent=`${result.provider} · ${result.events.length} 条事件 · ${result.tool_calls} 次工具调用`;
     if(result.coverage){const c=result.coverage;element("coverage-summary").hidden=false;element("coverage-summary").textContent=`发现 ${c.discovered} 个代码文件，完整读取 ${c.read} 个，逐文件语义审查 ${c.semantic_reviewed} 个，跳过 ${c.skipped.length} 个。`;}
-    element("review-progress").value=1;
+    reviewStage(4);element("review-progress").value=1;
     status(result.status==="completed"?"审查完成，报告包含覆盖统计、逐文件证据和实际测试状态。":"审查未完整完成，请查看覆盖限制。");
   } catch(error){
     status(error.message,true);element("live-stage").textContent="审查失败："+error.message;
