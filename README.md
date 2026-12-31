@@ -1,12 +1,14 @@
-# Code Agent：代码审查助手
+# Code Agent · 代码审查
 
-Homework 1
+[![CI](https://github.com/dankingzzzing/Code-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/dankingzzzing/Code-Agent/actions/workflows/ci.yml)　Python 3.10+　·　仅标准库　·　Web / CLI
 
-一个可以运行和检查执行过程的代码审查 Agent。通过原生 LLM API 决定下一步操作，调用文件读取、Python AST 分析和可选的单元测试工具，再依据结果生成带位置与修复建议的报告。提供命令行、多轮聊天和本机 Web 界面。
+从一个文件或目录开始，定位值得优先复核的代码。报告保留源码位置、修复建议与测试结果，可直接下载为 Markdown。
 
-项目地址：[dankingzzzing/Code-Agent](https://github.com/dankingzzzing/Code-Agent)
+[快速开始](#快速开始) · [接入模型](#配置真实-llm) · [命令行](#命令行用法) · [架构](DESIGN.md)
 
-## 30 秒运行
+![审查范围和三种审查重点](docs/assets/web-home.png)
+
+## 快速开始
 
 需要 **Python 3.10 或以上**。应用运行只使用 Python 标准库，不需要安装 LangChain、模型 SDK 或 Web 框架。从项目根目录运行：
 
@@ -19,7 +21,19 @@ python -m code_agent serve --allow-exec
 
 进入页面后，点击“选择文件”或“选择文件夹”，通过电脑的系统窗口选择任意本地项目；也可以粘贴绝对路径。选中目录自动成为当前审查工作区，选中单个文件则使用其所在目录。点击“含缺陷示例”或“修复后示例”可返回内置演示。
 
-![代码审查助手 Web 界面](docs/assets/web-home.png)
+## 读懂一次目录审查
+
+| 操作 | 可以核对的结果 |
+| --- | --- |
+| 选择「综合检查」并审查 `examples/buggy` | 报告顶部按严重程度优先列出五条以内的证据，规则候选与模型发现分别标明来源 |
+| 点击「高」，搜索 `calculator.py` | 展开条目查看行号和修复方向，清空搜索可恢复列表，下载报告保留完整内容 |
+| 切换到 `examples/fixed` 再审查 | 比较实际测试结果和未覆盖范围。未授权执行时显示未运行 |
+
+![离线目录审查中的风险筛选与位置](docs/assets/triage.png)
+
+在 JSON 输出中，`coverage.triage` 提供 `counts`、`items`、`test_status` 和 `tests_run`。按证据计数，同一问题可能命中多条规则。目录存在未读取文件时，结合 `coverage.skipped` 查看原因。
+
+页面跟随系统深浅色与减少动效设置。可用 Tab 键切换控件。「审查重点」会替换问题文本，提交前可继续编辑。
 
 **`--demo` 是可复现的离线规则规划器，不调用 LLM，不需要 API key。** 它与真实 LLM 共享 Agent 循环、工具、观察结果、记忆和界面，但仅支持预设的 Python 审查规则，不支持任意业务推理或通用自然语言问答。
 

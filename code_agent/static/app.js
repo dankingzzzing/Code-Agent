@@ -11,11 +11,14 @@ function appendEvent(event) {
   const item=document.createElement("li");
   if(event.ok===false)item.classList.add("failed");
   const title=document.createElement("strong");
-  title.textContent=`${String(event.step).padStart(2,"0")} ${labels[event.kind]||event.kind}${event.tool?" / "+event.tool:""}`;
+  title.textContent=`${String(element("trace").childElementCount + 1).padStart(2,"0")} ${labels[event.kind]||event.kind}${event.tool?" / "+event.tool:""}`;
   const detail=document.createElement("span");
   detail.textContent=event.summary+(event.arguments?" · "+JSON.stringify(event.arguments):"");
-  item.append(title,detail);element("trace").append(item);
-  element("trace").scrollTop=element("trace").scrollHeight;
+  const trace = element("trace");
+  const follow = trace.scrollHeight - trace.clientHeight - trace.scrollTop < 48;
+  item.append(title, detail);
+  trace.append(item);
+  if (follow) trace.scrollTop = trace.scrollHeight;
   element("live-stage").textContent=event.summary;
   if(typeof event.progress==="number")element("review-progress").value=event.progress;
   if(event.kind==="model") {reportDraft="";element("report").textContent="模型正在检查证据并整理报告…";}
@@ -69,7 +72,7 @@ function workspaceBusy(busy) {
   for (const id of ["run","reset","model-settings","pick-file","pick-directory","target","task"]) {
     element(id).disabled = busy || (!profile && id === "run");
   }
-  document.querySelectorAll("[data-target]").forEach(button => {button.disabled = busy;});
+  document.querySelectorAll("[data-target], [data-prompt]").forEach(button => {button.disabled = busy;});
 }
 
 function settingsBusy(busy) {
@@ -164,19 +167,20 @@ element("review-form").addEventListener("submit", async event => {
   const started=Date.now();let clock=null;
   try {
     if(!selection||selection.path!==element("target").value.trim())useSelection(await request("/api/select",{profile,path:element("target").value.trim()}));
-    element("results").hidden=false;element("live-status").hidden=false;element("coverage-summary").hidden=true;
+    element("triage").hidden=true;element("results").hidden=false;element("live-status").hidden=false;element("coverage-summary").hidden=true;
     element("trace").replaceChildren();element("report").textContent="正在扫描并读取源码…";
     element("metrics").textContent="审查进行中，执行进度和报告将实时显示。";
     element("review-progress").value=0;reportDraft="";latestAnswer="";
     element("download").disabled=true;element("live-elapsed").textContent="0 秒";
     clock=setInterval(()=>{element("live-elapsed").textContent=Math.floor((Date.now()-started)/1000)+" 秒";},1000);
-    element("results").scrollIntoView({behavior:"smooth",block:"start"});
+    element("results").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",block:"start"});
     const result=await streamReview({task:element("task").value,profile,selection:selection.selection,target:selection.target,session});
     session=result.session;latestAnswer=result.answer;
     element("download").disabled=false;
     if(paintTimer!==null){clearTimeout(paintTimer);paintTimer=null;}
     renderReport(result.answer);
-    element("metrics").textContent=`${result.provider} · ${result.steps} 个步骤 · ${result.tool_calls} 次工具调用`;
+    showTriage(result.coverage?.triage);
+    element("metrics").textContent=`${result.provider} · ${result.events.length} 条事件 · ${result.tool_calls} 次工具调用`;
     if(result.coverage){const c=result.coverage;element("coverage-summary").hidden=false;element("coverage-summary").textContent=`发现 ${c.discovered} 个代码文件，完整读取 ${c.read} 个，逐文件语义审查 ${c.semantic_reviewed} 个，跳过 ${c.skipped.length} 个。`;}
     element("review-progress").value=1;
     status(result.status==="completed"?"审查完成，报告包含覆盖统计、逐文件证据和实际测试状态。":"审查未完整完成，请查看覆盖限制。");
@@ -200,3 +204,49 @@ element("download").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 });
 configure();
+
+const presets = document.querySelectorAll("[data-prompt]");
+function syncPreset() {
+  for (const button of presets) {
+    button.setAttribute("aria-pressed", String(button.dataset.prompt === element("task").value));
+  }
+}
+for (const button of presets) button.addEventListener("click", () => {
+  element("task").value = button.dataset.prompt;
+  syncPreset();
+});
+element("task").addEventListener("input", syncPreset);
+
+function showTriage(summary) {
+  if (!summary) return;
+  element("triage").hidden = false;
+  const search = element("find"), levels = element("levels"), hits = element("hits");
+  search.value = "";
+  levels.replaceChildren();
+  const labels = {all:"全部", high:"高", medium:"中", low:"低"};
+  const tests = {not_run:"未运行测试", passed:"测试通过", failed:"测试失败或未完成"};
+  let level = "all";
+  function filter() {
+    const term = search.value.trim().toLowerCase();
+    const rows = summary.items.filter(row => (level === "all" || row.severity === level) &&
+      [row.path, row.title, row.action].some(value => value.toLowerCase().includes(term)));
+    for (const button of levels.children) button.setAttribute("aria-pressed", String(button.value === level));
+    element("match").textContent = tests[summary.test_status] + " · " + rows.length + " 条证据，规则候选需人工确认";
+    hits.replaceChildren();
+    for (const row of rows) {
+      const item = document.createElement("details"), title = document.createElement("summary");
+      title.textContent = labels[row.severity] + " · " + row.title + "  —  " + row.path + ":" + row.line;
+      item.append(title, document.createTextNode(row.origin + " · " + row.action));
+      hits.append(item);
+    }
+  }
+  for (const [key, label] of Object.entries(labels)) {
+    const button = document.createElement("button");
+    button.value = key;
+    button.textContent = label + " " + (summary.counts[key] ?? summary.items.length);
+    button.onclick = () => {level = key; filter();};
+    levels.append(button);
+  }
+  search.oninput = filter;
+  filter();
+}

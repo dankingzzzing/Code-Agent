@@ -52,6 +52,24 @@ class ProjectReviewTests(unittest.TestCase):
         return CodeReviewAgent(provider, ToolRegistry(self.root, allow_exec=allow_exec),
                                ConversationMemory(SYSTEM_PROMPT), config or Config())
 
+    def test_priorities_preserve_origin_and_test_status(self):
+        from code_agent.project_review import build_triage
+        item = dict(path="x.py", line=5, title="risk", severity="low", suggestion="check")
+        model = dict(item, severity="high", fix="repair")
+        result = build_triage([item], [model], {"passed": True, "tests_run": 0})
+        self.assertEqual(result["counts"], {"high": 1, "medium": 0, "low": 1})
+        self.assertEqual([r["origin"] for r in result["items"]], ["语义证据", "规则候选"])
+        self.assertEqual(result["items"][0]["action"], "repair")
+        self.assertNotEqual(result["test_status"], "passed")
+
+    def test_triage_in_report_and_json(self):
+        result = self.agent(DemoProvider()).run("审查", ".")
+        summary = result.to_dict()["coverage"]["triage"]
+        self.assertEqual(summary["test_status"], "not_run")
+        self.assertEqual(summary["counts"]["high"], 8)
+        self.assertIn("高 8", result.answer)
+        self.assertNotIn("file5.py", result.answer.split("## 审查覆盖")[0])
+
     def test_demo_reviews_more_than_six_files_and_reports_limits(self):
         result = self.agent(DemoProvider()).run("审查", ".")
         self.assertEqual(result.coverage["read"], 8)
