@@ -92,7 +92,8 @@ class ToolTests(unittest.TestCase):
         self.assertEqual((result["tests_run"], result["skipped"]), (1, 1))
         self.assertFalse(result["passed"])
         self.assertTrue(result["truncated"])
-        self.assertNotIn(str(self.root), result["output"])
+        self.assertNotIn(str(self.root.resolve()), result["output"])
+        self.assertEqual(result["path"], "test_sample.py")
 
     def test_test_process_timeout(self):
         (self.root / "test_wait.py").write_text("import time\ntime.sleep(5)\n")

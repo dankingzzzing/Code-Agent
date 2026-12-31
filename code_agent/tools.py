@@ -160,6 +160,8 @@ class ToolRegistry:
     def run_tests(self, path: Path) -> dict:
         if not self.allow_exec:
             raise ToolError("测试执行未开启。")
+        # Normalize Windows 8.3 temp paths before validating the execution boundary.
+        path = self.resolve(str(path.resolve(strict=True)))
         pattern, directory = "test*.py", path
         if path.is_file():
             if not path.name.startswith("test") or path.suffix != ".py":
