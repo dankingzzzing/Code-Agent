@@ -8,6 +8,14 @@
 
 ![审查范围和三种审查重点](docs/assets/web-home.png)
 
+## 真实模型演示
+
+[观看 42 秒演示](docs/assets/demo.mp4) · [查看同次审查报告](docs/live-review.md) · [复现步骤](docs/DEMO.md)
+
+使用 `deepseek-v4.1-flash-1017` 审查 `examples/buggy`，完整读取并语义审查两个 Python 文件。结果包含 4 条语义证据和 4 条规则候选，二者可能指向同一问题。6 项测试中 2 项通过、3 项失败、1 项出错，成功复现示例缺陷。
+
+页面按扫描、读取、审查和报告展示进度。测试数量来自 unittest 的结构化结果，控制台输出被截断时仍可核对。测试日志会替换工作区和用户主目录前缀，分享前仍应检查源码与输出。
+
 ## 快速开始
 
 需要 **Python 3.10 或以上**。应用运行只使用 Python 标准库，不需要安装 LangChain、模型 SDK 或 Web 框架。从项目根目录运行：
@@ -29,7 +37,7 @@ python -m code_agent serve --allow-exec
 | 点击「高」，搜索 `calculator.py` | 展开条目查看行号和修复方向，清空搜索可恢复列表，下载报告保留完整内容 |
 | 切换到 `examples/fixed` 再审查 | 比较实际测试结果和未覆盖范围。未授权执行时显示未运行 |
 
-![离线目录审查中的风险筛选与位置](docs/assets/triage.png)
+![真实模型审查中的风险筛选与位置](docs/assets/triage.png)
 
 在 JSON 输出中，`coverage.triage` 提供 `counts`、`items`、`test_status` 和 `tests_run`。按证据计数，同一问题可能命中多条规则。目录存在未读取文件时，结合 `coverage.skipped` 查看原因。
 
@@ -154,7 +162,7 @@ python -m code_agent review examples/fixed --demo --allow-exec
 
 更多交付证据见 [验证记录](docs/VALIDATION.md)，演示步骤见 [一分钟演示](docs/DEMO.md)。
 
-实际操作视频：[41.92 秒演示录像](docs/assets/demo.mp4)（无配音）。
+[查看新版审查演示](docs/assets/demo.mp4)（中文说明，无音轨，等待已压缩）。
 
 ## 目录与设计
 

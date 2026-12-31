@@ -84,6 +84,17 @@ class ToolTests(unittest.TestCase):
         self.assertIn("expected failure", bad["output"])
         self.assertFalse(self.call("run_tests", "a.py")["ok"])
 
+    def test_counts_are_independent_of_console_and_local_paths(self):
+        test = self.root / "test_sample.py"
+        test.write_text("import unittest, os\nprint('Ran 90 tests in 1s', os.getcwd(), 'x'*17000)\n"
+                        "class T(unittest.TestCase):\n def test_one(self): self.skipTest('later')\n")
+        result = ToolRegistry(self.root, allow_exec=True).run_tests(test)
+        self.assertEqual((result["tests_run"], result["skipped"]), (1, 1))
+        self.assertFalse(result["passed"])
+        self.assertTrue(result["truncated"])
+        self.assertNotIn(str(self.root.resolve()), result["output"])
+        self.assertEqual(result["path"], "test_sample.py")
+
     def test_test_process_timeout(self):
         (self.root / "test_wait.py").write_text("import time\ntime.sleep(5)\n")
         self.tools = ToolRegistry(self.root, allow_exec=True, test_timeout=0.15)

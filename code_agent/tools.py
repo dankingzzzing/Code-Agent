@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import signal
 import subprocess
 import sys
@@ -26,6 +25,17 @@ def is_private_path(path: Path) -> bool:
     return any(part.lower() in SKIP_DIRS or part.lower().startswith(".env")
                for part in path.parts) or path.suffix.lower() in {".pem", ".key", ".p12", ".pfx"} or (
         path.name.lower() in {"id_rsa", "id_ed25519", "credentials", "credentials.json"})
+
+
+# Keep the TestResult separate from arbitrary, potentially truncated console text.
+_SUITE = """
+import json, sys, unittest
+suite = unittest.defaultTestLoader.discover(sys.argv[1], pattern=sys.argv[2])
+result = unittest.TextTestRunner(verbosity=2).run(suite)
+with open(sys.argv[3], "w", encoding="utf8") as stream:
+    json.dump([result.testsRun, len(result.skipped)], stream)
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
 
 
 class ToolRegistry:
@@ -150,6 +160,8 @@ class ToolRegistry:
     def run_tests(self, path: Path) -> dict:
         if not self.allow_exec:
             raise ToolError("测试执行未开启。")
+        # Normalize Windows 8.3 temp paths before validating the execution boundary.
+        path = self.resolve(str(path.resolve(strict=True)))
         pattern, directory = "test*.py", path
         if path.is_file():
             if not path.name.startswith("test") or path.suffix != ".py":
@@ -158,10 +170,10 @@ class ToolRegistry:
         environment = {key: value for key, value in os.environ.items() if key.upper() in {
             "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATHEXT", "LANG", "LC_ALL"}}
         environment.update(PYTHONIOENCODING="utf-8", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
-        command = [sys.executable, "-m", "unittest", "discover", "-s", str(directory),
-                   "-p", pattern, "-v"]
         started = time.monotonic()
-        with tempfile.TemporaryFile() as output:
+        with tempfile.TemporaryFile() as output, tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "counts.json"
+            command = [sys.executable, "-c", _SUITE, str(directory), pattern, str(summary)]
             process = subprocess.Popen(command, cwd=self.root, env=environment,
                                        stdout=output, stderr=subprocess.STDOUT,
                                        stdin=subprocess.DEVNULL, start_new_session=os.name != "nt")
@@ -183,14 +195,22 @@ class ToolRegistry:
                 self._stop(process)
             output.seek(0)
             raw = output.read(16001)
+            try:
+                count, skipped = json.loads(summary.read_text(encoding="utf8"))
+                if not all(type(n) is int and n >= 0 for n in (count, skipped)):
+                    raise ValueError
+            except (ValueError, TypeError, OSError):
+                count = skipped = None
+                reason = reason or "missing_result"
         text = raw[:16000].decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
-        summary = re.search(r"Ran (\d+) tests? in", text)
-        count = int(summary.group(1)) if summary else None
+        text = text.replace(str(self.root), ".").replace(str(Path.home()), "~")
+        if not reason and skipped:
+            reason = "incomplete"
         if not reason and count == 0:
             reason = "no_tests"
         return {"path": path.relative_to(self.root).as_posix(), "exit_code": process.returncode,
                 "passed": process.returncode == 0 and not reason and count is not None,
-                "tests_run": count,
+                "tests_run": count, "skipped": skipped,
                 "timed_out": reason == "timeout", "stop_reason": reason or "completed",
                 "output": text,
                 "truncated": len(raw) > 16000,

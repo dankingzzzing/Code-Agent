@@ -23,8 +23,8 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="生成学号姓名作业提交包")
-    parser.add_argument("--student-id", default="2412190104")
-    parser.add_argument("--name", default="唐佳杰")
+    parser.add_argument("--student-id", default="hw1")
+    parser.add_argument("--name", default="submission")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9A-Za-z_-]{1,40}", args.student_id) or not re.fullmatch(r"[\w\u4e00-\u9fff-]{1,40}", args.name):
         parser.error("学号与姓名不得包含路径分隔符或特殊字符。")
